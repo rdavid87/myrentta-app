@@ -82,6 +82,7 @@ const Contratos = () => {
     canon_mensual: "",
     paymentDay: "0",
     modo_cobro: "anticipado",
+    generationLeadDays: "10",
   })
   const [contratoToRenew, setContratoToRenew] = useState(null)
   const [nuevaFechaFin, setNuevaFechaFin] = useState("")
@@ -137,6 +138,7 @@ const Contratos = () => {
     canon_mensual: "",
     paymentDay: "0",
     modo_cobro: "anticipado",
+    generationLeadDays: "10",
   })
 
   useEffect(() => {
@@ -181,6 +183,7 @@ const Contratos = () => {
     e.preventDefault()
     try {
       const diaOffset = parseInt(String(formData.paymentDay ?? "0").trim(), 10)
+      const generationLeadDays = parseInt(String(formData.generationLeadDays ?? "10").trim(), 10)
       const dates = prepareContractDateRange(formData.fecha_inicio, formData.fecha_fin)
       const dataToSend = {
         ...formData,
@@ -191,6 +194,9 @@ const Contratos = () => {
         canon_mensual: parseFloat(formData.canon_mensual.toString().replace(/\./g, "").replace(",", ".")),
         dia_pago: Number.isNaN(diaOffset) ? 0 : Math.min(90, Math.max(0, diaOffset)),
         modo_cobro: formData.modo_cobro === "fin_mes" ? "fin_mes" : "anticipado",
+        dias_anticipacion_generacion_pago: Number.isNaN(generationLeadDays)
+          ? 10
+          : Math.min(90, Math.max(0, generationLeadDays)),
       }
 
       if (
@@ -290,6 +296,7 @@ const Contratos = () => {
       canon_mensual: Number(contrato.canon_mensual).toLocaleString("es-CO"),
       paymentDay: String(contrato.dia_pago ?? 0),
       modo_cobro: contrato.modo_cobro === "fin_mes" ? "fin_mes" : "anticipado",
+      generationLeadDays: String(contrato.dias_anticipacion_generacion_pago ?? 10),
     })
     setShowEditModal(true)
   }
@@ -297,7 +304,14 @@ const Contratos = () => {
   const closeEditModal = () => {
     setShowEditModal(false)
     setContratoToEdit(null)
-    setEditFormData({ fecha_inicio: "", fecha_fin: "", canon_mensual: "", paymentDay: "0", modo_cobro: "anticipado" })
+    setEditFormData({
+      fecha_inicio: "",
+      fecha_fin: "",
+      canon_mensual: "",
+      paymentDay: "0",
+      modo_cobro: "anticipado",
+      generationLeadDays: "10",
+    })
   }
 
   const isEditContractUnchanged = useMemo(() => {
@@ -305,15 +319,20 @@ const Contratos = () => {
     const canonParsed = parseFloat(String(editFormData.canon_mensual || "").replace(/\./g, "").replace(",", "."))
     if (Number.isNaN(canonParsed)) return false
     const dia = parseInt(String(editFormData.paymentDay ?? "0").trim(), 10)
-    if (Number.isNaN(dia)) return false
+    const generationLeadDays = parseInt(String(editFormData.generationLeadDays ?? "10").trim(), 10)
+    if (Number.isNaN(dia) || Number.isNaN(generationLeadDays)) return false
     const modoActual = editFormData.modo_cobro === "fin_mes" ? "fin_mes" : "anticipado"
     const modoContrato = contratoToEdit.modo_cobro === "fin_mes" ? "fin_mes" : "anticipado"
+    const generationLeadDaysContract = Number(
+      contratoToEdit.dias_anticipacion_generacion_pago ?? 10
+    )
     return (
       editFormData.fecha_inicio === toDateInputValue(contratoToEdit.fecha_inicio) &&
       editFormData.fecha_fin === toDateInputValue(contratoToEdit.fecha_fin) &&
       canonParsed === Number(contratoToEdit.canon_mensual) &&
       dia === Number(contratoToEdit.dia_pago) &&
-      modoActual === modoContrato
+      modoActual === modoContrato &&
+      generationLeadDays === generationLeadDaysContract
     )
   }, [contratoToEdit, editFormData, showEditModal])
 
@@ -326,12 +345,17 @@ const Contratos = () => {
     }
     const canon = parseFloat(editFormData.canon_mensual.toString().replace(/\./g, "").replace(",", "."))
     const dia = parseInt(String(editFormData.paymentDay ?? "0").trim(), 10)
+    const generationLeadDays = parseInt(String(editFormData.generationLeadDays ?? "10").trim(), 10)
     if (Number.isNaN(canon) || canon <= 0) {
       alert("Ingresa un canon mensual válido.")
       return
     }
     if (Number.isNaN(dia) || dia < 0 || dia > 90) {
       alert("Los días extra deben estar entre 0 y 90.")
+      return
+    }
+    if (Number.isNaN(generationLeadDays) || generationLeadDays < 0 || generationLeadDays > 90) {
+      alert("Los días de anticipación deben estar entre 0 y 90.")
       return
     }
     try {
@@ -342,6 +366,7 @@ const Contratos = () => {
         canon_mensual: canon,
         dia_pago: dia,
         modo_cobro: editFormData.modo_cobro === "fin_mes" ? "fin_mes" : "anticipado",
+        dias_anticipacion_generacion_pago: generationLeadDays,
       })
       closeEditModal()
       fetchContratos()
@@ -390,6 +415,7 @@ const Contratos = () => {
       canon_mensual: "",
       paymentDay: "0",
       modo_cobro: "anticipado",
+      generationLeadDays: "10",
     })
   }
 
@@ -409,6 +435,7 @@ const Contratos = () => {
       canon_mensual: "",
       paymentDay: "0",
       modo_cobro: "anticipado",
+      generationLeadDays: "10",
     })
     setShowModal(true)
   }
@@ -430,6 +457,7 @@ const Contratos = () => {
       canon_mensual: contrato.canon_mensual.toLocaleString("es-CO"),
       paymentDay: String(contrato.dia_pago ?? 0),
       modo_cobro: contrato.modo_cobro === "fin_mes" ? "fin_mes" : "anticipado",
+      generationLeadDays: String(contrato.dias_anticipacion_generacion_pago ?? 10),
     })
     setShowModal(true)
   }

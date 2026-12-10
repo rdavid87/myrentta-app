@@ -195,12 +195,24 @@ const CrearContrato = ({
             <MenuItem value="fin_mes">Cobro a mes vencido (fin de mes)</MenuItem>
           </GlassSelect>
 
+          <GlassTextField
+            label="Días de anticipación para generar el pago"
+            type="number"
+            value={formData.generationLeadDays ?? "10"}
+            onChange={handleChange("generationLeadDays")}
+            slotProps={{ htmlInput: { min: 0, max: 90 } }}
+          />
+
           <FormHint>
             <FormHintText>
               Indica cuántos días después del aniversario mensual se establece la fecha límite de pago.
             </FormHintText>
             <FormHintText>
               Ejemplo: si el contrato inicia el 20 y pones 1, la fecha de cobro será el 21.
+            </FormHintText>
+            <FormHintText>
+              Para cobro anticipado, el pago se genera esta cantidad de días antes del inicio del periodo.
+              Usa 0 para generarlo el primer día. El modo fin de mes conserva su ventana actual.
             </FormHintText>
           </FormHint>
         </FormSection>
